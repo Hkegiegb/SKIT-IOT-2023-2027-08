@@ -15,6 +15,22 @@ class FriendlyDrone:
 
         self.velocity = direction * self.speed
 
+    def avoid_obstacle(self, obstacle, safe_distance=60):
+        """
+        Steer away from an obstacle when the drone gets too close.
+        """
+        distance = self.position.distance_to(obstacle)
+
+        if 0 < distance < safe_distance:
+           direction = self.position - obstacle
+           direction = direction.normalize()
+
+           strength = (safe_distance - distance) / safe_distance
+           self.velocity += direction * strength
+
+           if self.velocity.length() > self.max_speed:
+              self.velocity.scale_to_length(self.max_speed)
+
     #SEEK AND ARRIVE FUNCTIONS ADDED TO THE FRIENDLY DRONE CLASS
     def seek(self, target):
         desired = target.position - self.position
