@@ -29,11 +29,12 @@ while running:
     screen.fill((20, 20, 20))
 
     for friendly_drone in friendly_drones:
-        friendly_drone.chase(hostile_drone)
-        friendly_drone.update()
+        friendly_drone.flock(friendly_drones)
+        friendly_drone.seek(hostile_drone)
+        friendly_drone.avoid_boundaries(WIDTH, HEIGHT)
+        friendly_drone.update()  
 
-        hostile_drone.update(WIDTH, HEIGHT)
-
+    hostile_drone.update(WIDTH, HEIGHT)
     # Update and draw your simulation here
     
     for friendly_drone in friendly_drones:
