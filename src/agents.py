@@ -15,6 +15,22 @@ class FriendlyDrone:
 
         self.velocity = direction * self.speed
 
+    def avoid_obstacle(self, obstacle, safe_distance=60):
+        """
+        Steer away from an obstacle when the drone gets too close.
+        """
+        distance = self.position.distance_to(obstacle)
+
+        if 0 < distance < safe_distance:
+           direction = self.position - obstacle
+           direction = direction.normalize()
+
+           strength = (safe_distance - distance) / safe_distance
+           self.velocity += direction * strength
+
+           if self.velocity.length() > self.max_speed:
+              self.velocity.scale_to_length(self.max_speed)
+
     #SEEK AND ARRIVE FUNCTIONS ADDED TO THE FRIENDLY DRONE CLASS
     def seek(self, target):
         desired = target.position - self.position
@@ -58,7 +74,115 @@ class FriendlyDrone:
         if self.velocity.length() > self.speed:
             self.velocity.scale_to_length(self.speed)
 
+    def _steering_force(self, desired):
+        if desired.length() == 0:
+            return pygame.Vector2(0, 0)
 
+        desired = desired.normalize() * self.speed
+        steering = desired - self.velocity
+
+        max_force = 0.08
+        if steering.length() > max_force:
+            steering.scale_to_length(max_force)
+
+        return steering
+
+    def separation(self, drones, neighbor_radius=70):
+        steering = pygame.Vector2(0, 0)
+        count = 0
+
+        for other in drones:
+            if other is self:
+                continue
+
+            offset = self.position - other.position
+            distance = offset.length()
+
+            if 0 < distance < neighbor_radius:
+                steering += offset.normalize() / distance
+                count += 1
+
+        if count == 0:
+            return pygame.Vector2(0, 0)
+
+        steering /= count
+        return self._steering_force(steering)
+
+    def alignment(self, drones, neighbor_radius=70):
+        average_velocity = pygame.Vector2(0, 0)
+        count = 0
+
+        for other in drones:
+            if other is self:
+                continue
+
+            distance = self.position.distance_to(other.position)
+
+            if distance < neighbor_radius:
+                average_velocity += other.velocity
+                count += 1
+
+        if count == 0:
+            return pygame.Vector2(0, 0)
+
+        average_velocity /= count
+        return self._steering_force(average_velocity)
+
+    def cohesion(self, drones, neighbor_radius=70):
+        center = pygame.Vector2(0, 0)
+        count = 0
+
+        for other in drones:
+            if other is self:
+                continue
+
+            distance = self.position.distance_to(other.position)
+
+            if distance < neighbor_radius:
+                center += other.position
+                count += 1
+
+        if count == 0:
+            return pygame.Vector2(0, 0)
+
+        center /= count
+        desired = center - self.position
+
+        return self._steering_force(desired)
+
+    def flock(self, drones, neighbor_radius=70):
+        separation_force = self.separation(drones, neighbor_radius)
+        alignment_force = self.alignment(drones, neighbor_radius)
+        cohesion_force = self.cohesion(drones, neighbor_radius)
+
+        self.velocity += (
+            separation_force * 3.0
+            + alignment_force * 0.8
+            + cohesion_force * 0.5
+        )
+
+        if self.velocity.length() > self.speed:
+            self.velocity.scale_to_length(self.speed)
+
+    def avoid_boundaries(self, width, height, margin=60):
+        steering = pygame.Vector2(0, 0)
+
+        if self.position.x < margin:
+            steering.x = 1
+        elif self.position.x > width - margin:
+            steering.x = -1
+
+        if self.position.y < margin:
+            steering.y = 1
+        elif self.position.y > height - margin:
+            steering.y = -1
+
+        if steering.length_squared() > 0:
+            steering = steering.normalize() * self.speed
+            self.velocity += (steering - self.velocity) * 0.15
+
+            if self.velocity.length() > self.speed:
+                self.velocity.scale_to_length(self.speed)
 
     def update(self):
         self.position += self.velocity
