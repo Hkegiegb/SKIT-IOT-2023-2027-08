@@ -30,6 +30,47 @@ class FriendlyDrone:
 
            if self.velocity.length() > self.max_speed:
               self.velocity.scale_to_length(self.max_speed)
+              
+
+    def avoid_collisions(self, drones, min_distance=28, max_force=0.25):
+        """
+        Maintain a minimum safe distance from other friendly drones.
+        Prevents drones from occupying the same position.
+        """
+        separation = pygame.Vector2(0, 0)
+        count = 0
+
+        for other in drones:
+            if other is self:
+                continue
+
+            offset = self.position - other.position
+            distance = offset.length()
+
+            if distance < min_distance:
+                if distance > 0.001:
+                    offset = offset.normalize()
+                else:
+                    # Handle drones occupying exactly the same position.
+                    offset = pygame.Vector2(1, 0)
+
+                separation += offset / max(distance, 1)
+                count += 1
+
+        if count > 0:
+            separation /= count
+
+            if separation.length() > 0:
+                desired = separation.normalize() * self.speed
+                steering = desired - self.velocity
+
+                if steering.length() > max_force:
+                    steering.scale_to_length(max_force)
+
+                self.velocity += steering
+
+                if self.velocity.length() > self.speed:
+                    self.velocity.scale_to_length(self.speed)
 
     #SEEK AND ARRIVE FUNCTIONS ADDED TO THE FRIENDLY DRONE CLASS
     def seek(self, target):
