@@ -32,7 +32,10 @@ while running:
 
     screen.fill((20, 20, 20))
 
+    
+# First: calculate steering for all friendly drones
     for friendly_drone in friendly_drones:
+<<<<<<< HEAD
         friendly_drone.flock(friendly_drones)
         friendly_drone.seek(hostile_drone)
         friendly_drone.avoid_boundaries(WIDTH, HEIGHT)
@@ -41,8 +44,25 @@ while running:
           friendly_drone.chase(hostile_drone)
           friendly_drone.update()
     hostile_drone.update(WIDTH, HEIGHT)
+=======
+      friendly_drone.flock(friendly_drones)
+      friendly_drone.seek(hostile_drone)
+      friendly_drone.avoid_boundaries(WIDTH, HEIGHT)
+>>>>>>> e813b58 (feat: improve friendly drone collision avoidance)
 
+    # New: prevent friendly drones from overlapping
+      friendly_drone.avoid_collisions(
+        friendly_drones,
+        min_distance=28
+        )
+
+# Second: update all friendly drone positions
+    for friendly_drone in friendly_drones:
+       friendly_drone.update()
+
+# Update hostile drone once per frame
     hostile_drone.update(WIDTH, HEIGHT)
+
     # Update and draw your simulation here
     
     for friendly_drone in friendly_drones:
